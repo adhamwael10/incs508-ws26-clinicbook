@@ -15,6 +15,7 @@ function App() {
   const [clinicianId, setClinicianId] = useState('doctor-1');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('09:00');
+  const [rescheduleId, setRescheduleId] = useState(null);
 
   const updateStore = (next) => {
     setStore(next);
@@ -126,6 +127,61 @@ function App() {
     notify('Appointment cancelled.');
   };
 
+  const startReschedule = (appointment) => {
+    if (account?.role !== 'patient' || appointment.patientId !== account.id) {
+      return notify('You are not allowed to reschedule this appointment.');
+    }
+    setRescheduleId(appointment.id);
+    setDate(appointment.date);
+    setTime(appointment.startTime);
+    setPage('reschedule');
+  };
+
+  const saveReschedule = () => {
+    const appointment = store.appointments.find(a =>
+      a.id === rescheduleId && a.patientId === account?.id
+    );
+
+    if (!appointment || appointment.status !== 'confirmed') {
+      return notify('This appointment cannot be rescheduled.');
+    }
+    if (!date || !time) return notify('Choose a new date and time.');
+    if (!isClinicWeekday(date) || date < getClinicTodayString()) {
+      return notify('Choose a valid future weekday.');
+    }
+
+    const conflict = store.appointments.some(a =>
+      a.id !== appointment.id &&
+      a.clinicianId === appointment.clinicianId &&
+      a.date === date &&
+      a.status === 'confirmed' &&
+      time < addMinutes(a.startTime, a.durationMinutes) &&
+      addMinutes(time, appointment.durationMinutes) > a.startTime
+    );
+
+    if (conflict) return notify('This time is already booked. Choose another time.');
+
+    const next = {
+      ...store,
+      appointments: store.appointments.map(a =>
+        a.id === appointment.id ? { ...a, date, startTime: time } : a
+      ),
+      notifications: [
+        createNotification(
+          account.id,
+          'Appointment rescheduled',
+          `Your appointment with ${appointment.clinicianName} has been moved to ${date} at ${time}.`,
+          'update'
+        ),
+        ...store.notifications
+      ]
+    };
+
+    updateStore(next);
+    setRescheduleId(null);
+    notify('Appointment rescheduled successfully.');
+    setPage('appointments');
+  };
   const simulateReminder = (appointment) => {
     const next = {
       ...store,
@@ -214,7 +270,7 @@ function App() {
           </div>
           <section className="panel">
             <div className="section-heading"><div><h3>Upcoming appointments</h3><p>Your next scheduled visits</p></div>{account.role === 'patient' && <button className="text-button" onClick={() => setPage('appointments')}>View all →</button>}</div>
-            {visibleAppointments.length === 0 ? <p className="empty">No confirmed appointments found.</p> : <AppointmentTable appointments={visibleAppointments.slice(0,5)} onCancel={cancelAppointment} onReminder={simulateReminder} role={account.role}/>}
+            {visibleAppointments.length === 0 ? <p className="empty">No confirmed appointments found.</p> : <AppointmentTable appointments={visibleAppointments.slice(0,5)} onCancel={cancelAppointment} onReminder={simulateReminder} onReschedule={startReschedule} role={account.role}/>}
           </section>
           <section className="integration-note"><span className="status-dot"></span><div><strong>MediDesk schedule adapter — SIMULATION</strong><p>{mediDesk.message}</p></div></section>
         </>}
@@ -231,7 +287,48 @@ function App() {
           <button className="primary-button" disabled={!date || !time || !availableTimes.includes(time)} onClick={bookAppointment}>Confirm booking</button>
         </section>}
 
-        {page === 'appointments' && <section className="panel"><div className="section-heading"><div><h3>{account.role === 'receptionist' ? 'Clinic schedule' : account.role === 'clinician' ? 'My clinician schedule' : 'My appointments'}</h3><p>Confirmed appointments and their current status.</p></div>{account.role === 'patient' && <button className="primary-button" onClick={() => setPage('book')}>＋ Book appointment</button>}</div><AppointmentTable appointments={myAppointments} onCancel={cancelAppointment} onReminder={simulateReminder} role={account.role}/></section>}
+        {page === 'reschedule' && account.role === 'patient' && <section className="panel booking-panel">
+          <div className="section-heading">
+            <div><h3>Reschedule appointment</h3><p>Choose a new date and available time.</p></div>
+          </div>
+          <div className="form-grid">
+            <label>New date
+              <input type="date" min={today} max={futureDate(clinicConfig.bookingHorizonDays)} value={date} onChange={e => setDate(e.target.value)} />
+            </label>
+            <label>New time
+              <select value={time} onChange={e => setTime(e.target.value)}>
+                <option value="">Choose a time</option>
+                {(() => {
+                  const appointment = store.appointments.find(a => a.id === rescheduleId);
+                  if (!appointment || !date || !isClinicWeekday(date)) return null;
+                  const slots = [];
+                  const [sh, sm] = clinicConfig.openingHours.start.split(':').map(Number);
+                  const [eh, em] = clinicConfig.openingHours.end.split(':').map(Number);
+                  for (let minute = sh * 60 + sm; minute + appointment.durationMinutes <= eh * 60 + em; minute += 30) {
+                    const slot = `${String(Math.floor(minute / 60)).padStart(2,'0')}:${String(minute % 60).padStart(2,'0')}`;
+                    const conflict = store.appointments.some(a =>
+                      a.id !== appointment.id && a.clinicianId === appointment.clinicianId &&
+                      a.date === date && a.status === 'confirmed' &&
+                      slot < addMinutes(a.startTime,a.durationMinutes) &&
+                      addMinutes(slot,appointment.durationMinutes) > a.startTime
+                    );
+                    if (!conflict) slots.push(slot);
+                  }
+                  return slots.map(slot => <option key={slot} value={slot}>{slot}</option>);
+                })()}
+              </select>
+            </label>
+          </div>
+          <div className="booking-info">
+            <strong>Appointment duration</strong>
+            <span>{store.appointments.find(a => a.id === rescheduleId)?.durationMinutes} minutes</span>
+          </div>
+          <div className="actions">
+            <button className="primary-button" onClick={saveReschedule}>Save new appointment time</button>
+            <button onClick={() => { setRescheduleId(null); setPage('appointments'); }}>Go back</button>
+          </div>
+        </section>}
+        {page === 'appointments' && <section className="panel"><div className="section-heading"><div><h3>{account.role === 'receptionist' ? 'Clinic schedule' : account.role === 'clinician' ? 'My clinician schedule' : 'My appointments'}</h3><p>Confirmed appointments and their current status.</p></div>{account.role === 'patient' && <button className="primary-button" onClick={() => setPage('book')}>＋ Book appointment</button>}</div><AppointmentTable appointments={myAppointments} onCancel={cancelAppointment} onReminder={simulateReminder} onReschedule={startReschedule} role={account.role}/></section>}
 
         {page === 'notifications' && <section className="panel"><div className="section-heading"><div><h3>Recent notifications</h3><p>Appointment confirmations, updates and simulated reminders.</p></div></div>{notifications.length === 0 ? <p className="empty">No notifications yet.</p> : notifications.map(n => <article className="notification" key={n.id}><span className="notification-icon">♧</span><div><strong>{n.title}</strong><p>{n.message}</p><small>{new Date(n.createdAt).toLocaleString()}</small></div></article>)}</section>}
 
@@ -247,14 +344,19 @@ function futureDate(days) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-function AppointmentTable({ appointments, onCancel, onReminder, role }) {
+function AppointmentTable({ appointments, onCancel, onReminder, onReschedule, role }) {
   if (!appointments.length) return <p className="empty">No appointments to display.</p>;
   return <div className="table-wrap"><table><thead><tr><th>Appointment</th><th>{role === 'patient' ? 'Clinician' : 'Patient'}</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {appointments.map(a => <tr key={a.id}><td><strong>{a.typeName}</strong><small>{a.id}</small></td><td>{role === 'patient' ? a.clinicianName : a.patientName}</td><td>{a.date}<small>{a.startTime} · {a.durationMinutes} min</small></td><td><span className={`status ${a.status}`}>{a.status}</span></td><td>{a.status === 'confirmed' && <div className="actions"><button onClick={() => onReminder(a)}>Reminder</button>{role !== 'clinician' && <button className="cancel" onClick={() => onCancel(a.id)}>Cancel</button>}</div>}</td></tr>)}
+    {appointments.map(a => <tr key={a.id}><td><strong>{a.typeName}</strong><small>{a.id}</small></td><td>{role === 'patient' ? a.clinicianName : a.patientName}</td><td>{a.date}<small>{a.startTime} · {a.durationMinutes} min</small></td><td><span className={`status ${a.status}`}>{a.status}</span></td><td>{a.status === 'confirmed' && <div className="actions"><button onClick={() => onReminder(a)}>Reminder</button>{role === 'patient' && <button onClick={() => onReschedule(a)}>Reschedule</button>}{role !== 'clinician' && <button className="cancel" onClick={() => onCancel(a.id)}>Cancel</button>}</div>}</td></tr>)}
   </tbody></table></div>;
 }
 
 export default App;
+
+
+
+
+
 
 
 
