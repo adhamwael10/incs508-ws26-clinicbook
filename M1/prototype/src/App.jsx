@@ -5,6 +5,12 @@ import { signInAs } from './services/authService.js';
 import { createNotification } from './services/reminderService.js';
 import { getMockMediDeskStatus } from './services/mediDeskMock.js';
 import { getClinicTodayString, isClinicWeekday } from './utils/clinicTime.js';
+import {
+  validateAppointmentDate,
+  validateAppointmentTime,
+  hasAppointmentConflict,
+  isWithinCancellationCutoff
+} from './services/appointmentRules.js';
 
 function App() {
   const [account, setAccount] = useState(null);
@@ -72,14 +78,22 @@ function App() {
   }
 
   const bookAppointment = () => {
-    if (!account || !date || !time || !selectedClinician) return notify('Please complete all booking details.');
-    if (!isClinicWeekday(date)) return notify('Appointments are available on weekdays only.');
-    if (date < getClinicTodayString()) return notify('Please select a future date.');
+    if (!account || account.role !== 'patient' || !appointmentType || !selectedClinician) {
+      return notify('Please complete all booking details.');
+    }
 
-    const conflict = store.appointments.some(a =>
-      a.clinicianId === clinicianId && a.date === date && a.status === 'confirmed' &&
-      time < addMinutes(a.startTime, a.durationMinutes) &&
-      addMinutes(time, appointmentType.durationMinutes) > a.startTime
+    const dateError = validateAppointmentDate(date);
+    if (dateError) return notify(dateError);
+
+    const timeError = validateAppointmentTime(time, appointmentType.durationMinutes);
+    if (timeError) return notify(timeError);
+
+    const conflict = hasAppointmentConflict(
+      store.appointments,
+      clinicianId,
+      date,
+      time,
+      appointmentType.durationMinutes
     );
     if (conflict) return notify('This time is no longer available. Please select another slot.');
 
@@ -113,24 +127,58 @@ function App() {
   };
 
   const cancelAppointment = (id) => {
-    const appointment = store.appointments.find(a => a.id === id);
-    if (!appointment) return;
+    if (account?.role !== 'patient') {
+      return notify('Only patients can cancel appointments.');
+    }
+
+    const appointment = store.appointments.find(
+      a => a.id === id && a.patientId === account.id
+    );
+
+    if (!appointment || appointment.status !== 'confirmed') {
+      return notify('This appointment cannot be cancelled.');
+    }
+
+    if (!isWithinCancellationCutoff(appointment)) {
+      return notify('Appointments can only be cancelled at least 24 hours in advance.');
+    }
+
     const next = {
       ...store,
-      appointments: store.appointments.map(a => a.id === id ? { ...a, status: 'cancelled' } : a),
+      appointments: store.appointments.map(a =>
+        a.id === id ? { ...a, status: 'cancelled' } : a
+      ),
       notifications: [
-        createNotification(appointment.patientId, 'Appointment cancelled', `Your appointment on ${appointment.date} at ${appointment.startTime} was cancelled.`, 'update'),
+        createNotification(
+          appointment.patientId,
+          'Appointment cancelled',
+          `Your appointment on ${appointment.date} at ${appointment.startTime} was cancelled.`,
+          'update'
+        ),
         ...store.notifications
       ]
     };
+
     updateStore(next);
     notify('Appointment cancelled.');
   };
 
   const startReschedule = (appointment) => {
-    if (account?.role !== 'patient' || appointment.patientId !== account.id) {
+    if (
+      account?.role !== 'patient' ||
+      appointment.patientId !== account.id
+    ) {
       return notify('You are not allowed to reschedule this appointment.');
     }
+
+    if (appointment.status !== 'confirmed') {
+      return notify('This appointment cannot be rescheduled.');
+    }
+
+    if (!isWithinCancellationCutoff(appointment)) {
+      return notify('Appointments can only be rescheduled at least 24 hours in advance.');
+    }
+
     setRescheduleId(appointment.id);
     setDate(appointment.date);
     setTime(appointment.startTime);
@@ -138,28 +186,40 @@ function App() {
   };
 
   const saveReschedule = () => {
+    if (account?.role !== 'patient') {
+      return notify('Only patients can reschedule appointments.');
+    }
+
     const appointment = store.appointments.find(a =>
-      a.id === rescheduleId && a.patientId === account?.id
+      a.id === rescheduleId && a.patientId === account.id
     );
 
     if (!appointment || appointment.status !== 'confirmed') {
       return notify('This appointment cannot be rescheduled.');
     }
-    if (!date || !time) return notify('Choose a new date and time.');
-    if (!isClinicWeekday(date) || date < getClinicTodayString()) {
-      return notify('Choose a valid future weekday.');
+
+    if (!isWithinCancellationCutoff(appointment)) {
+      return notify('Appointments can only be rescheduled at least 24 hours in advance.');
     }
 
-    const conflict = store.appointments.some(a =>
-      a.id !== appointment.id &&
-      a.clinicianId === appointment.clinicianId &&
-      a.date === date &&
-      a.status === 'confirmed' &&
-      time < addMinutes(a.startTime, a.durationMinutes) &&
-      addMinutes(time, appointment.durationMinutes) > a.startTime
+    const dateError = validateAppointmentDate(date);
+    if (dateError) return notify(dateError);
+
+    const timeError = validateAppointmentTime(time, appointment.durationMinutes);
+    if (timeError) return notify(timeError);
+
+    const conflict = hasAppointmentConflict(
+      store.appointments,
+      appointment.clinicianId,
+      date,
+      time,
+      appointment.durationMinutes,
+      appointment.id
     );
 
-    if (conflict) return notify('This time is already booked. Choose another time.');
+    if (conflict) {
+      return notify('This time is already booked. Choose another time.');
+    }
 
     const next = {
       ...store,
@@ -182,6 +242,7 @@ function App() {
     notify('Appointment rescheduled successfully.');
     setPage('appointments');
   };
+
   const simulateReminder = (appointment) => {
     const next = {
       ...store,
@@ -347,11 +408,16 @@ function futureDate(days) {
 function AppointmentTable({ appointments, onCancel, onReminder, onReschedule, role }) {
   if (!appointments.length) return <p className="empty">No appointments to display.</p>;
   return <div className="table-wrap"><table><thead><tr><th>Appointment</th><th>{role === 'patient' ? 'Clinician' : 'Patient'}</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {appointments.map(a => <tr key={a.id}><td><strong>{a.typeName}</strong><small>{a.id}</small></td><td>{role === 'patient' ? a.clinicianName : a.patientName}</td><td>{a.date}<small>{a.startTime} · {a.durationMinutes} min</small></td><td><span className={`status ${a.status}`}>{a.status}</span></td><td>{a.status === 'confirmed' && <div className="actions"><button onClick={() => onReminder(a)}>Reminder</button>{role === 'patient' && <button onClick={() => onReschedule(a)}>Reschedule</button>}{role !== 'clinician' && <button className="cancel" onClick={() => onCancel(a.id)}>Cancel</button>}</div>}</td></tr>)}
+    {appointments.map(a => <tr key={a.id}><td><strong>{a.typeName}</strong><small>{a.id}</small></td><td>{role === 'patient' ? a.clinicianName : a.patientName}</td><td>{a.date}<small>{a.startTime} · {a.durationMinutes} min</small></td><td><span className={`status ${a.status}`}>{a.status}</span></td><td>{a.status === 'confirmed' && <div className="actions"><button onClick={() => onReminder(a)}>Reminder</button>{role === 'patient' && <button onClick={() => onReschedule(a)}>Reschedule</button>}{role === 'patient' && <button className="cancel" onClick={() => onCancel(a.id)}>Cancel</button>}</div>}</td></tr>)}
   </tbody></table></div>;
 }
 
 export default App;
+
+
+
+
+
 
 
 
