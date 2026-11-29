@@ -1,0 +1,1 @@
+export function createNotification(userId,title,message,kind='reminder'){ return {id:`N-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,userId,title,message,createdAt:new Date().toISOString(),read:false,kind}; }

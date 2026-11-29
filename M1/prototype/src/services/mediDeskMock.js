@@ -1,0 +1,1 @@
+export function getMockMediDeskStatus(){ return {mode:'SIMULATION',connected:false,label:'MediDesk mock schedule adapter',message:'No live MediDesk connection is configured. Availability and schedule exchange are simulated for demonstration.'}; }
