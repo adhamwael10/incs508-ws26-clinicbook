@@ -4,7 +4,7 @@ import { loadStore, saveStore, resetStore } from './services/storageService.js';
 import { signInAs } from './services/authService.js';
 import { createNotification } from './services/reminderService.js';
 import { getMockMediDeskStatus } from './services/mediDeskMock.js';
-import { getClinicTodayString, isClinicWeekday } from './utils/clinicTime.js';
+import { getClinicTodayString, getClinicNowMinutes, isClinicWeekday } from './utils/clinicTime.js';
 import {
   validateAppointmentDate,
   validateAppointmentTime,
@@ -44,7 +44,18 @@ function App() {
   };
 
   const appointmentType = clinicConfig.appointmentTypes.find(t => t.id === typeId);
-  const selectedClinician = clinicians.find(c => c.id === clinicianId);
+  const selectedClinician = clinicians.find(c => c.id === clinicianId && c.type === typeId);
+  const today = getClinicTodayString();
+  const currentClinicMinutes = getClinicNowMinutes();
+
+  const handleDateChange = (value) => {
+    setDate(value);
+    setTime('');
+    if (value) {
+      const dateError = validateAppointmentDate(value);
+      if (dateError) notify(dateError);
+    }
+  };
 
   const availableTimes = useMemo(() => {
     if (!date || !isClinicWeekday(date)) return [];
@@ -56,6 +67,7 @@ function App() {
     const end = endHour * 60 + endMinute;
 
     for (let minute = start; minute + duration <= end; minute += 30) {
+      if (date === today && minute <= currentClinicMinutes) continue;
       const hour = String(Math.floor(minute / 60)).padStart(2, '0');
       const min = String(minute % 60).padStart(2, '0');
       const slot = `${hour}:${min}`;
@@ -69,7 +81,7 @@ function App() {
       if (!conflict) result.push(slot);
     }
     return result;
-  }, [date, clinicianId, appointmentType, store.appointments]);
+  }, [date, clinicianId, appointmentType, store.appointments, today, currentClinicMinutes]);
 
   function addMinutes(value, amount) {
     const [h, m] = value.split(':').map(Number);
@@ -85,7 +97,7 @@ function App() {
     const dateError = validateAppointmentDate(date);
     if (dateError) return notify(dateError);
 
-    const timeError = validateAppointmentTime(time, appointmentType.durationMinutes);
+    const timeError = validateAppointmentTime(time, appointmentType.durationMinutes, date);
     if (timeError) return notify(timeError);
 
     const conflict = hasAppointmentConflict(
@@ -205,7 +217,7 @@ function App() {
     const dateError = validateAppointmentDate(date);
     if (dateError) return notify(dateError);
 
-    const timeError = validateAppointmentTime(time, appointment.durationMinutes);
+    const timeError = validateAppointmentTime(time, appointment.durationMinutes, date);
     if (timeError) return notify(timeError);
 
     const conflict = hasAppointmentConflict(
@@ -247,7 +259,7 @@ function App() {
     const next = {
       ...store,
       notifications: [
-        createNotification(appointment.patientId, 'Appointment reminder (simulation)', `Reminder: ${appointment.typeName} with ${appointment.clinicianName} on ${appointment.date} at ${appointment.startTime}.`, 'reminder'),
+        createNotification(appointment.patientId, 'Appointment reminder (simulation)', `Reminder: You have an upcoming appointment on ${appointment.date} at ${appointment.startTime}.`, 'reminder'),
         ...store.notifications
       ]
     };
@@ -266,7 +278,6 @@ function App() {
 
   const notifications = store.notifications.filter(n => n.userId === account?.id);
 
-  const today = getClinicTodayString();
   const mediDesk = getMockMediDeskStatus();
 
   if (!account) {
@@ -313,7 +324,7 @@ function App() {
 
       <main className="main-area">
         <header className="topbar">
-          <div><span className="eyebrow">UNIVERSITY HEALTH CENTER</span><h2>{page === 'book' ? 'Book an appointment' : page === 'appointments' ? 'Appointments' : page === 'notifications' ? 'Notifications' : 'Dashboard'}</h2></div>
+          <div><span className="eyebrow">UNIVERSITY HEALTH CENTER</span><h2>{page === 'book' ? 'Book an appointment' : page === 'appointments' ? 'Appointments' : page === 'notifications' ? 'Notifications' : page === 'reschedule' ? 'Reschedule appointment' : 'Dashboard'}</h2></div>
           <div className="top-user"><span className="avatar">{account.initials}</span><span>{account.name}</span></div>
         </header>
 
@@ -321,7 +332,7 @@ function App() {
 
         {page === 'dashboard' && <>
           <section className="welcome-panel">
-            <div><p className="eyebrow light">YOUR HEALTH, MADE SIMPLE</p><h1>Hello, {account.name.split(' ')[0]}</h1><p>Manage your university health center appointments in one place.</p></div>
+            <div><p className="eyebrow light">YOUR HEALTH, MADE SIMPLE</p><h1>Hello, {account.name}</h1><p>Manage your university health center appointments in one place.</p></div>
             {account.role === 'patient' && <button className="primary-button" onClick={() => setPage('book')}>＋ Book appointment</button>}
           </section>
           <div className="stat-grid">
@@ -339,9 +350,9 @@ function App() {
         {page === 'book' && account.role === 'patient' && <section className="panel booking-panel">
           <div className="section-heading"><div><h3>Find an appointment</h3><p>Select a service, clinician and available time.</p></div></div>
           <div className="form-grid">
-            <label>Appointment type<select value={typeId} onChange={e => setTypeId(e.target.value)}>{clinicConfig.appointmentTypes.map(t => <option key={t.id} value={t.id}>{t.name} ({t.durationMinutes} min)</option>)}</select></label>
-            <label>Clinician<select value={clinicianId} onChange={e => setClinicianId(e.target.value)}>{clinicians.filter(c => c.type === typeId).map(c => <option key={c.id} value={c.id}>{c.name} — {c.title}</option>)}</select></label>
-            <label>Preferred date<input type="date" min={today} max={futureDate(clinicConfig.bookingHorizonDays)} value={date} onChange={e => setDate(e.target.value)}/></label>
+            <label>Appointment type<select value={typeId} onChange={e => { const nextTypeId = e.target.value; setTypeId(nextTypeId); const nextClinician = clinicians.find(c => c.type === nextTypeId); setClinicianId(nextClinician?.id ?? ''); setTime(''); }}>{clinicConfig.appointmentTypes.map(t => <option key={t.id} value={t.id}>{t.name} ({t.durationMinutes} min)</option>)}</select></label>
+            <label>Clinician<select value={clinicianId} onChange={e => { setClinicianId(e.target.value); setTime(''); }}>{clinicians.filter(c => c.type === typeId).map(c => <option key={c.id} value={c.id}>{c.name} — {c.title}</option>)}</select></label>
+            <label>Preferred date<input type="date" min={today} max={futureDate(clinicConfig.bookingHorizonDays)} value={date} onChange={e => handleDateChange(e.target.value)}/></label>
             <label>Available time<select value={time} onChange={e => setTime(e.target.value)}><option value="">Choose a time</option>{availableTimes.map(t => <option key={t} value={t}>{t}</option>)}</select></label>
           </div>
           <div className="booking-info"><strong>Clinic hours</strong><span>Monday–Friday, {clinicConfig.openingHours.start}–{clinicConfig.openingHours.end}</span><small>Appointment durations and booking rules are proposed values pending team confirmation.</small></div>
@@ -354,7 +365,7 @@ function App() {
           </div>
           <div className="form-grid">
             <label>New date
-              <input type="date" min={today} max={futureDate(clinicConfig.bookingHorizonDays)} value={date} onChange={e => setDate(e.target.value)} />
+              <input type="date" min={today} max={futureDate(clinicConfig.bookingHorizonDays)} value={date} onChange={e => handleDateChange(e.target.value)} />
             </label>
             <label>New time
               <select value={time} onChange={e => setTime(e.target.value)}>
@@ -366,6 +377,7 @@ function App() {
                   const [sh, sm] = clinicConfig.openingHours.start.split(':').map(Number);
                   const [eh, em] = clinicConfig.openingHours.end.split(':').map(Number);
                   for (let minute = sh * 60 + sm; minute + appointment.durationMinutes <= eh * 60 + em; minute += 30) {
+                    if (date === today && minute <= currentClinicMinutes) continue;
                     const slot = `${String(Math.floor(minute / 60)).padStart(2,'0')}:${String(minute % 60).padStart(2,'0')}`;
                     const conflict = store.appointments.some(a =>
                       a.id !== appointment.id && a.clinicianId === appointment.clinicianId &&
