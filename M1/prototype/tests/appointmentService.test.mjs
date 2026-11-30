@@ -44,6 +44,18 @@ test('accepts a valid appointment time within clinic hours', () => {
   assert.equal(validateAppointmentTime('10:00', 20), null);
 });
 
+test('rejects an appointment time that has already passed today in Berlin clinic time', () => {
+  const now = new Date('2026-11-30T12:00:00.000Z');
+  const today = getClinicTodayString(now);
+  assert.notEqual(validateAppointmentTime('09:00', 20, today, now), null);
+});
+
+test('accepts a future appointment time later today in Berlin clinic time', () => {
+  const now = new Date('2026-11-30T08:00:00.000Z');
+  const today = getClinicTodayString(now);
+  assert.equal(validateAppointmentTime('10:00', 20, today, now), null);
+});
+
 test('rejects an appointment before opening hours', () => {
   assert.notEqual(validateAppointmentTime('08:30', 20), null);
 });
