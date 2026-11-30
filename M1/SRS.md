@@ -76,7 +76,7 @@ The main users are:
 
 - **Students and Employees:** Book and manage appointments.
 - **Healthcare Professionals:** General physicians, the nurse, and the psychologist who view their appointment schedules.
-- **Reception Team:** View and manage appointment schedules.
+- **Reception Team:** viewing appointment schedules, not managing patient bookings.
 - **UHC Management:** Oversee the system.
 - **University IT Staff:** Support login and system integration.
 
@@ -169,9 +169,9 @@ Users must log in before accessing the booking system. This is a high-priority f
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| FR-01 | The system shall allow users to log in before accessing booking services. | FR | Known Constraints: University account login | Login screen (demo login only). |
-| C-01 | Patients shall use their existing university accounts to access the real system. | C | Known Constraints | Gap: Prototype uses demo login, not real university authentication. |
-| NFR-01 | The system shall protect patient information from unauthorized access. | NFR | BG4: Protect patients' confidentiality | Gap: Security implementation not demonstrated in prototype. |
+| R01 | The system shall allow users to log in before accessing booking services. | FR | Known Constraints: University account login | Login screen (demo login only). |
+| R02 | Patients shall use their existing university accounts to access the real system. | C | Known Constraints | Gap: Prototype uses demo login, not real university authentication. |
+| R03 | The system shall protect patient information from unauthorized access. | NFR | BG4: Protect patients' confidentiality | Gap: Security implementation not demonstrated in prototype. |
 
 ### 4.2 Viewing and Booking Appointments
 
@@ -191,9 +191,9 @@ Patients can view available appointments and choose a suitable time. This is a h
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| FR-02 | The system shall display available appointment slots. | FR | In Scope: Viewing available appointment slots | Available Appointments screen. |
-| FR-03 | The system shall allow patients to book appointments online. | FR | BG3; In Scope: Booking appointments | Booking screen. |
-| C-02 | Appointment durations shall follow the proposed 15, 20, or 30-minute options. | C | Proposed project assumptions | Gap: Final appointment durations need UHC approval. |
+| R04 | The system shall display available appointment slots. | FR | In Scope: Viewing available appointment slots | Available Appointments screen. |
+| R05 | The system shall allow patients to book appointments online. | FR | BG3; In Scope: Booking appointments | Booking screen. |
+| R06 | Appointment durations shall follow the proposed 15, 20, or 30-minute options. | C | Proposed project assumptions | Gap: Final appointment durations need UHC approval. |
 
 ### 4.3 Changing and Canceling Appointments
 
@@ -213,9 +213,9 @@ Patients can change or cancel their existing appointments without calling recept
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| FR-04 | The system shall allow patients to view their existing appointments. | FR | Derived from In Scope: Booking, changing, and canceling appointments | Gap: My Appointments screen needs prototype verification. |
-| FR-05 | The system shall allow patients to change existing appointments. | FR | In Scope: Changing appointments | Gap: Reschedule screen needs prototype verification. |
-| FR-06 | The system shall allow patients to cancel existing appointments. | FR | In Scope: Canceling appointments | Gap: Cancellation screen needs prototype verification. |
+| R07 | The system shall allow patients to view their existing appointments screen. | FR | Derived from In Scope: Booking, changing, and canceling appointments | My Appointments screen |
+| R08 | The system shall allow patients to reschedule appointments. | FR | In Scope: Changing appointments | Reschedule functionality |
+| R09 | The system shall allow patients to cancel existing appointments. | FR | In Scope: Canceling appointments | Cancellation functionality |
 
 ### 4.4 Appointment Reminders
 
@@ -234,9 +234,9 @@ The system will send reminders before appointments to help reduce missed appoint
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| FR-07 | The system shall send reminders about upcoming appointments. | FR | In Scope: Sending appointment reminders | Reminder feature is simulated in the prototype. |
-| NFR-02 | The system shall schedule reminders 24 hours before appointments, based on the proposed assumption. | NFR | BG2; Proposed project assumption | Reminder simulation; real automatic delivery is not implemented. |
-| NFR-03 | Reminder messages shall not expose confidential medical information. | NFR | BG4: Protect patients' confidentiality | Gap: Privacy of reminder content needs verification. |
+| R10 | The system shall send reminders about upcoming appointments. | FR | In Scope: Sending appointment reminders | Reminder feature is simulated in the prototype. |
+| R11 | The system shall schedule reminders 24 hours before appointments, based on the proposed assumption. | NFR | BG2; Proposed project assumption | Reminder simulation; real automatic delivery is not implemented. |
+| R12 | Reminder messages shall not expose confidential medical information. | NFR | BG4: Protect patients' confidentiality | Gap: Privacy of reminder content needs verification. |
 
 ### 4.5 Reception and Healthcare Professional Schedules
 
@@ -255,9 +255,9 @@ Reception staff and healthcare professionals will be able to view appointment sc
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| FR-08 | The system shall allow reception staff to view appointment schedules. | FR | In Scope: Reception schedule views | Reception Schedule screen. |
-| FR-09 | The system shall allow healthcare professionals to view their appointment schedules. | FR | In Scope: Clinician schedule views | Clinician Schedule screen. |
-| NFR-04 | The system shall restrict schedule information according to the user's role and permissions. | NFR | BG4; Known Constraints: Health-related data | Gap: Full role-based access needs verification. |
+| R13 | The system shall allow reception staff to view appointment schedules. | FR | In Scope: Reception schedule views | Reception Schedule screen. |
+| R14 | The system shall allow healthcare professionals to view their appointment schedules. | FR | In Scope: Clinician schedule views | Clinician Schedule screen. |
+| R15 | The system shall restrict schedule information according to the user's role and permissions. | NFR | BG4; Known Constraints: Health-related data | Gap: Full role-based access needs verification. |
 
 # 5. Other Nonfunctional Requirements
 
