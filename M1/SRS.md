@@ -26,7 +26,7 @@ The following abbreviations are used:
 - **C:** Constraint – a rule or limitation the system must follow.
 - **TBD:** To Be Determined.
 
-Requirement IDs use FR, NFR, or C followed by a number.
+Requirement IDs use R01-R015
 
 ### 1.3 Intended Audience and Reading Suggestions
 This document is intended for the project team, UHC management, healthcare professionals, reception staff, university IT staff, and other stakeholders.
@@ -151,7 +151,7 @@ Information exchanged between these systems must be protected.
 
 # 4. System Features
 
-### 4.1 User Login
+### 4.1 F1.User Login
 
 #### 4.1.1 Description and Priority
 
@@ -173,7 +173,7 @@ Users must log in before accessing the booking system. This is a high-priority f
 | R02 | Patients shall use their existing university accounts to access the real system. | C | Known Constraints | Gap: Prototype uses demo login, not real university authentication. |
 | R03 | The system shall protect patient information from unauthorized access. | NFR | BG4: Protect patients' confidentiality | Gap: Security implementation not demonstrated in prototype. |
 
-### 4.2 Viewing and Booking Appointments
+### 4.2 F2.Viewing and Booking Appointments
 
 #### 4.2.1 Description and Priority
 
@@ -197,7 +197,7 @@ Patients can view available appointments and choose a suitable time. This is a h
 | R05 | The system shall allow patients to book appointments and select appointment type and clinician online. | FR | BG3; In Scope: Booking appointments | Booking screen. |
 | R06 | Appointment durations shall follow the proposed 15, 20, or 30-minute options. | C | Proposed project assumptions | Gap: Final appointment durations need UHC approval. |
 
-### 4.3 Changing and Canceling Appointments
+### 4.3 F3.Changing and Canceling Appointments
 
 #### 4.3.1 Description and Priority
 
@@ -219,7 +219,7 @@ Patients can change or cancel their existing appointments without calling recept
 | R08 | The system shall allow patients to reschedule appointments. | FR | In Scope: Changing appointments | Reschedule functionality |
 | R09 | The system shall allow patients to cancel existing appointments. | FR | In Scope: Canceling appointments | Cancellation functionality |
 
-### 4.4 Appointment Reminders
+### 4.4 F4.Appointment Reminders
 
 #### 4.4.1 Description and Priority
 
@@ -240,7 +240,7 @@ The system will send reminders before appointments to help reduce missed appoint
 | R11 | The system shall schedule reminders 24 hours before appointments, based on the proposed assumption. | NFR | BG2; Proposed project assumption | Reminder simulation; real automatic delivery is not implemented. |
 | R12 | Reminder messages shall not expose confidential medical information. | NFR | BG4: Protect patients' confidentiality | Gap: Privacy of reminder content needs verification. |
 
-### 4.5 Reception and Healthcare Professional Schedules
+### 4.5 F5.Reception and Healthcare Professional Schedules
 
 #### 4.5.1 Description and Priority
 
@@ -340,6 +340,8 @@ The following points summarize the main project constraints and dependencies:
 - Log in.
 - View available appointments.
 - Book an appointment.
+- Select an appointment type
+- Select a clinician 
 - Change an appointment.
 - Cancel an appointment.
 - Receive appointment reminders.
