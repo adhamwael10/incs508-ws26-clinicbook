@@ -18,3 +18,4 @@ AI must not write, draft, rewrite, or paraphrase any part of `M1/SRS.md`, includ
 
 Every member who uses AI for permitted prototype development must add a dated entry documenting the actual tool, purpose, output, verification, and modifications.
 
+| 2026-11-30 | ChatGPT | Prototype lead — adham wael ahmed | Prototype/SRS consistency review and bug fixes | Reset clinician selection when appointment type changes; reject past same-day times; show weekend validation feedback; reduce reminder content; correct reschedule heading and dashboard greeting | Code changes committed to `Itr1`; local browser re-test, `npm run test:logic`, and `npm run build` still required. No SRS text was generated or edited. |
