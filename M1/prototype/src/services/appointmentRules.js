@@ -1,5 +1,5 @@
 ﻿import { clinicConfig } from '../data/clinicConfig.js';
-import { isClinicWeekday, getClinicTodayString } from '../utils/clinicTime.js';
+import { isClinicWeekday, getClinicTodayString, getClinicNowMinutes } from '../utils/clinicTime.js';
 
 export function validateAppointmentDate(date) {
   if (!date) return 'Please select a date.';
@@ -17,7 +17,7 @@ export function validateAppointmentDate(date) {
   return null;
 }
 
-export function validateAppointmentTime(time, durationMinutes) {
+export function validateAppointmentTime(time, durationMinutes, date = null, now = new Date()) {
   if (!time) return 'Please select a time.';
 
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
@@ -34,6 +34,10 @@ export function validateAppointmentTime(time, durationMinutes) {
     selectedMinutes + durationMinutes > endHour * 60 + endMinute
   ) {
     return 'The selected time is outside clinic opening hours.';
+  }
+
+  if (date && date === getClinicTodayString(now) && selectedMinutes <= getClinicNowMinutes(now)) {
+    return 'Please select a time later than the current clinic time.';
   }
 
   return null;
