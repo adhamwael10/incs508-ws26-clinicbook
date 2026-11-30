@@ -1,0 +1,98 @@
+$ node --version
+v22.23.3
+$ npm --version
+10.9.9
+$ npm run test:logic
+
+> clinicbook-prototype@1.0.0 test:logic
+> node tests/appointmentService.test.mjs
+
+TAP version 13
+# Subtest: accepts a valid future weekday within the booking window
+ok 1 - accepts a valid future weekday within the booking window
+  ---
+  duration_ms: 67.506083
+  type: 'test'
+  ...
+# Subtest: rejects a date beyond the 30-day booking window
+ok 2 - rejects a date beyond the 30-day booking window
+  ---
+  duration_ms: 0.915
+  type: 'test'
+  ...
+# Subtest: rejects an empty appointment date
+ok 3 - rejects an empty appointment date
+  ---
+  duration_ms: 0.554625
+  type: 'test'
+  ...
+# Subtest: accepts a valid appointment time within clinic hours
+ok 4 - accepts a valid appointment time within clinic hours
+  ---
+  duration_ms: 0.426458
+  type: 'test'
+  ...
+# Subtest: rejects an appointment before opening hours
+ok 5 - rejects an appointment before opening hours
+  ---
+  duration_ms: 0.280542
+  type: 'test'
+  ...
+# Subtest: rejects an appointment that finishes after closing
+ok 6 - rejects an appointment that finishes after closing
+  ---
+  duration_ms: 0.142458
+  type: 'test'
+  ...
+# Subtest: rejects an invalid time format
+ok 7 - rejects an invalid time format
+  ---
+  duration_ms: 0.109334
+  type: 'test'
+  ...
+# Subtest: detects an overlapping appointment for the same clinician
+ok 8 - detects an overlapping appointment for the same clinician
+  ---
+  duration_ms: 0.365
+  type: 'test'
+  ...
+# Subtest: allows an appointment immediately after an existing appointment
+ok 9 - allows an appointment immediately after an existing appointment
+  ---
+  duration_ms: 0.803416
+  type: 'test'
+  ...
+# Subtest: does not report a conflict for another clinician
+ok 10 - does not report a conflict for another clinician
+  ---
+  duration_ms: 4.7475
+  type: 'test'
+  ...
+# Subtest: ignores the appointment being rescheduled
+ok 11 - ignores the appointment being rescheduled
+  ---
+  duration_ms: 0.301541
+  type: 'test'
+  ...
+# Subtest: allows cancellation exactly 24 hours before the appointment
+ok 12 - allows cancellation exactly 24 hours before the appointment
+  ---
+  duration_ms: 2.089791
+  type: 'test'
+  ...
+# Subtest: rejects cancellation less than 24 hours before the appointment
+ok 13 - rejects cancellation less than 24 hours before the appointment
+  ---
+  duration_ms: 0.388791
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101.601416
+EXIT:0

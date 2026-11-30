@@ -1,0 +1,15 @@
+$ npm run build
+
+> clinicbook-prototype@1.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 35 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.53 kB │ gzip:  0.34 kB
+dist/assets/index-BDy4aj-k.css    7.14 kB │ gzip:  2.28 kB
+dist/assets/index-qWjfYhD9.js   164.00 kB │ gzip: 51.76 kB
+✓ built in 612ms
+EXIT:0
