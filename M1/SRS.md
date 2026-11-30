@@ -183,16 +183,18 @@ Patients can view available appointments and choose a suitable time. This is a h
 
 1. The patient logs in.
 2. The patient views available appointments.
-3. The patient selects a suitable time.
-4. The system checks availability.
-5. The system confirms the booking.
+3. The patient selects appointment type.
+4. The patient selects appropriate clinician.
+5. The patient selects a suitable time.
+6. The system checks availability.
+7. The system confirms the booking.
 
 #### 4.2.3 Requirements
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
 | R04 | The system shall display available appointment slots. | FR | In Scope: Viewing available appointment slots | Available Appointments screen. |
-| R05 | The system shall allow patients to book appointments online. | FR | BG3; In Scope: Booking appointments | Booking screen. |
+| R05 | The system shall allow patients to book appointments and select appointment type and clinician online. | FR | BG3; In Scope: Booking appointments | Booking screen. |
 | R06 | Appointment durations shall follow the proposed 15, 20, or 30-minute options. | C | Proposed project assumptions | Gap: Final appointment durations need UHC approval. |
 
 ### 4.3 Changing and Canceling Appointments
@@ -213,7 +215,7 @@ Patients can change or cancel their existing appointments without calling recept
 
 | ID | Requirement | Type | Source | Prototype / Gap |
 |---|---|---|---|---|
-| R07 | The system shall allow patients to view their existing appointments screen. | FR | Derived from In Scope: Booking, changing, and canceling appointments | My Appointments screen |
+| R07 | The system shall allow patients to view their existing appointments. | FR | Derived from In Scope: Booking, changing, and canceling appointments | My Appointments screen |
 | R08 | The system shall allow patients to reschedule appointments. | FR | In Scope: Changing appointments | Reschedule functionality |
 | R09 | The system shall allow patients to cancel existing appointments. | FR | In Scope: Canceling appointments | Cancellation functionality |
 
@@ -275,7 +277,7 @@ No additional safety requirements have been identified at this stage. Appointmen
 
 Patient confidentiality and access control are important parts of ClinicBook.
 
-The security requirements are covered by NFR-01, NFR-03, and NFR-04 in Section 4.
+The security requirements are covered by R03, R12, and R15 in Section 4.
 
 ### 5.4 Software Quality Attributes
 
@@ -303,7 +305,7 @@ These are general quality goals, not additional numbered requirements.
 
 The following points summarize the main project constraints and dependencies:
 
-- University account authentication, as described in C-01.
+- University account authentication, as described in R02.
 - Patient confidentiality, as described in Section 4.
 - MediDesk integration, which still needs to be defined.
 - The project must stay within the university's available budget.
