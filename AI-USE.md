@@ -33,3 +33,10 @@ Every member who uses AI for permitted prototype development must add a dated en
 | Date | Tool | Team member | Purpose | Output produced | Verification / modification |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-09 | OpenAI Codex | Adham Wael Ahmed | Independently audit Milestone 2 against the SRS and verify the submission tree | Fixed stale slot recovery after a rejected booking, audited linked confirmation reads and booking purges, and supplied the missing favicon. Added browser QA source under scripts and updated the prototype README and ignore rules. | Clean npm ci completed. All 23 logic tests and the production build passed. Headless Chrome passed at 1440 px and 390 px on both production preview and the React Strict Mode development build, with no console or runtime errors. All 21 active IDs were checked against the prototype README and the protected paths were checked against HEAD. |
+
+## Milestone 2 ChatGPT assistance
+
+| Date | Tool | Team member | Purpose | Output produced | Verification / modification |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-08–09 | ChatGPT | Adham Wael Ahmed | Repository preparation, prototype planning and QA guidance | Created Itr2 from Itr1, copied the original SRS unchanged for independent student editing, prepared Codex implementation and audit prompts, and guided local tests and Git staging | Verified branch ancestry and unchanged Itr1; student terminal output showed 23 passing logic tests and a successful production build. |
+| 2026-12-09 | ChatGPT | Adham Wael Ahmed | Final repository review and documentation cleanup | Inspected committed prototype services and documentation, checked submission paths, removed an obsolete reference in the prototype README, and recorded this assistance | GitHub comparison confirmed the original M1 and root README were unchanged and no generated dependencies or build output were committed. No fresh execution of the remote application was performed by ChatGPT. |
