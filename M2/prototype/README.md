@@ -87,4 +87,4 @@ R07–R09 and F3 are removed. The patient appointment list, rescheduling and can
 - Retention defaults to 90 days from appointment end and 180 days from each audit event. These are demonstration durations under TBD-16. Booking and audit records expire independently. The app purges on interaction and has no background job.
 - Data requests are submissions only. They persist for demonstration without fulfilling an export or approving a deletion. Request handling and retention of consent and request history remain undefined.
 - Writes use browser Web Locks where supported. In browsers without Web Locks, use one active tab. Availability refreshes on navigation and is checked again at confirmation. A page already open in another tab can display an older snapshot.
-- The copied Milestone 1 planning files describe the baseline. Use this README and the Milestone 2 SRS for the current demo.
+- Use this README and the Milestone 2 SRS for the current demo.
