@@ -1,0 +1,81 @@
+import { clinicConfig } from '../data/clinicConfig.js';
+import { isClinicWeekday, getClinicTodayString, getClinicNowMinutes } from '../utils/clinicTime.js';
+
+export function validateAppointmentDate(date, now = new Date()) {
+  if (!date) return 'Please select a date.';
+  const parsed = new Date(date + 'T12:00:00Z');
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    return 'Please select a valid date.';
+  }
+  if (!isClinicWeekday(date)) return 'Appointments are available on weekdays only.';
+  if (date < getClinicTodayString(now)) return 'Please select a future date.';
+
+  const maximumDate = new Date(`${getClinicTodayString(now)}T12:00:00Z`);
+  maximumDate.setUTCDate(maximumDate.getUTCDate() + clinicConfig.bookingHorizonDays);
+  const maxDate = maximumDate.toISOString().slice(0, 10);
+
+  if (date > maxDate) {
+    return `Appointments can only be booked up to ${clinicConfig.bookingHorizonDays} days ahead.`;
+  }
+
+  return null;
+}
+
+export function validateAppointmentTime(time, durationMinutes, date = null, now = new Date()) {
+  if (!time) return 'Please select a time.';
+
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match || !Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+    return 'Please select a valid time.';
+  }
+
+  const selectedMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const [startHour, startMinute] = clinicConfig.openingHours.start.split(':').map(Number);
+  const [endHour, endMinute] = clinicConfig.openingHours.end.split(':').map(Number);
+
+  if (
+    selectedMinutes < startHour * 60 + startMinute ||
+    selectedMinutes + durationMinutes > endHour * 60 + endMinute
+  ) {
+    return 'The selected time is outside clinic opening hours.';
+  }
+
+  if (date && date === getClinicTodayString(now) && selectedMinutes <= getClinicNowMinutes(now)) {
+    return 'Please select a time later than the current clinic time.';
+  }
+
+  return null;
+}
+
+export function hasAppointmentConflict(
+  appointments,
+  clinicianId,
+  date,
+  time,
+  durationMinutes
+) {
+  const toMinutes = value => {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value || '');
+    return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+  };
+
+  const start = toMinutes(time);
+  if (!Number.isFinite(start) || !Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+    return true;
+  }
+
+  const end = start + durationMinutes;
+
+  return appointments.some(appointment => {
+    if (
+      appointment.clinicianId !== clinicianId ||
+      appointment.date !== date ||
+      appointment.status !== 'confirmed'
+    ) return false;
+
+    const existingStart = toMinutes(appointment.startTime);
+    const existingEnd = existingStart + appointment.durationMinutes;
+
+    return start < existingEnd && end > existingStart;
+  });
+}
