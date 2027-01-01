@@ -1,3 +1,5 @@
+[Watch the ClinicBook Milestone 2 prototype demo on Google Drive](https://drive.google.com/file/d/1Vg4UC2cRRpPK90KIYCWab4c_BNDbRoIa/view?usp=drivesdk)
+
 # ClinicBook — Requirements Engineering M1
 
 Repository for the INCS508 Winter 2026 ClinicBook case study.
